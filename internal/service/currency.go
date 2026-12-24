@@ -1,0 +1,125 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"exchange/internal/models"
+	"exchange/internal/storage"
+	"strconv"
+)
+
+type CurrencyService struct {
+	store *storage.CurrencyStore
+}
+
+var (
+	ErrMissingCurrencyField      = errors.New("Отсутствует нужное поле формы")
+	ErrCurrencyAlreadyExists     = errors.New("Валюта с таким кодом уже существует")
+	ErrCurrencyCodesPairNotFound = errors.New("Коды валют пары отсутствуют в адресе")
+	ErrExchangeRateNotFound      = errors.New("Обменный курс для пары не найден")
+	ErrSameCurrencyCode          = errors.New("Код основной валюты совпадает с кодом целевой")
+	ErrInvalidRate               = errors.New("Rate не является положительным числом")
+	ErrCurrencyPairNotFound      = errors.New("Валютная пара отсутствует в базе данных")
+)
+
+func NewCurrencyService(store *storage.CurrencyStore) *CurrencyService {
+	return &CurrencyService{store: store}
+}
+
+func (s *CurrencyService) GetCurrencies(ctx context.Context) ([]models.Currency, error) {
+	currencies, err := s.store.GetCurrencies(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return currencies, nil
+}
+
+func (s *CurrencyService) GetCurrency(ctx context.Context, code string) (*models.Currency, error) {
+	currency, err := s.store.GetCurrency(ctx, code)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return currency, nil
+}
+
+func (s *CurrencyService) CreateCurrency(ctx context.Context, name, code, sign string) (*models.Currency, error) {
+	if name == "" || code == "" || sign == "" {
+		return nil, ErrMissingCurrencyField
+	}
+	currency, err := s.store.CreateCurrency(ctx, name, code, sign)
+	if err != nil {
+		if currency == nil {
+			return nil, ErrCurrencyAlreadyExists
+		}
+		return nil, err
+	}
+	return currency, nil
+}
+
+func (s *CurrencyService) GetExchangeRates(ctx context.Context) ([]models.ExchangeRate, error) {
+	rates, err := s.store.GetExchangeRates(ctx)
+
+	return rates, err
+}
+
+func (s *CurrencyService) GetExchangeRate(ctx context.Context, codes string) (*models.ExchangeRate, error) {
+	if len(codes) != 6 {
+		return nil, ErrCurrencyCodesPairNotFound
+	}
+
+	base, target := getCodes(codes)
+	rate, err := s.store.GetExchangeRate(ctx, base, target)
+
+	if errors.Is(err, storage.ErrNotFound) {
+		return nil, ErrExchangeRateNotFound
+	}
+	return rate, err
+}
+
+func (s *CurrencyService) CreateExChangeRates(ctx context.Context, baseCode, targetCode string, rateData string) (*models.ExchangeRate, error) {
+	rate, err := strconv.ParseFloat(rateData, 64)
+
+	if baseCode == "" || targetCode == "" || rateData == "" {
+		return nil, ErrMissingCurrencyField
+	}
+
+	if baseCode == targetCode {
+		return nil, ErrSameCurrencyCode
+	}
+
+	if err != nil || rate <= 0 {
+		return nil, ErrInvalidRate
+	}
+
+	exRate, err := s.store.CreateExChangeRates(ctx, baseCode, targetCode, rate)
+
+	return exRate, err
+}
+
+func (s *CurrencyService) UpdateExChangeRates(ctx context.Context, codes, rateData string) (*models.ExchangeRate, error) {
+	if rateData == "" {
+		return nil, ErrMissingCurrencyField
+	}
+
+	rate, err := strconv.ParseFloat(rateData, 64)
+	baseCode, targetCode := getCodes(codes)
+
+	if len(codes) != 6 {
+		return nil, ErrCurrencyCodesPairNotFound
+	}
+
+	if baseCode == targetCode {
+		return nil, ErrSameCurrencyCode
+	}
+
+	if err != nil || rate <= 0 {
+		return nil, ErrInvalidRate
+	}
+
+	excRates, err := s.store.UpdateExChangeRates(ctx, baseCode, targetCode, rate)
+	return excRates, err
+}
