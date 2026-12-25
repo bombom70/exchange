@@ -339,7 +339,7 @@ func (h *CurrencyStore) UpdateExChangeRates(ctx context.Context, baseCode, targe
 	return &exRate, nil
 }
 
-func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode string) (*models.Exchange, error) {
+func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode string) (float64, error) {
 	// В таблице ExchangeRates существует валютная пара AB - берём её курс
 	rowPairIsExists := h.db.QueryRowContext(ctx,
 		`
@@ -351,13 +351,18 @@ func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode strin
 		`, baseCode, targetCode,
 	)
 
-	var rate float64
+	var rate, rate2, rate3, rate4 float64
 
-	if err := rowPairIsExists.Scan(&rate); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrCurrencyPairDoesNotExists
+	err := rowPairIsExists.Scan(&rate)
+
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return 0, ErrDB
 		}
-		return nil, ErrDB
+	}
+
+	if err == nil {
+		return rate, err
 	}
 
 	// В таблице ExchangeRates существует валютная пара BA - берем её курс, и считаем обратный, чтобы получить AB
@@ -373,16 +378,52 @@ func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode strin
 		`, targetCode, baseCode,
 	)
 
-	var rate2 float64
-
-	if err := row1.Scan(&rate2); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrCurrencyPairDoesNotExists
+	err = row1.Scan(&rate2)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return 0, ErrDB
 		}
-		return nil, ErrDB
 	}
-	rate = 1 / rate
+
+	if err == nil {
+		return 1 / rate2, err
+	}
 	// В таблице ExchangeRates существуют валютные пары USD-A и USD-B - вычисляем из этих курсов курс AB
 
-	return &models.Exchange{}, nil
+	row2 := h.db.QueryRowContext(ctx,
+		`
+		SELECT ex.rate AS rate
+		FROM ExchangeRates AS ex
+		JOIN Currencies AS base ON base.id = ex.base_currency_id
+		JOIN Currencies AS target ON target.id = ex.target_currency_id
+		WHERE base.code = 'USD' AND target.code = ?
+		`, baseCode,
+	)
+	err = row2.Scan(&rate3)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return 0, ErrDB
+		}
+	}
+
+	row3 := h.db.QueryRowContext(ctx,
+		`
+		SELECT ex.rate AS rate
+		FROM ExchangeRates AS ex
+		JOIN Currencies AS base ON base.id = ex.base_currency_id
+		JOIN Currencies AS target ON target.id = ex.target_currency_id
+		WHERE base.code = 'USD' AND target.code = ?
+		`, targetCode,
+	)
+	err = row3.Scan(&rate4)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return 0, ErrDB
+		}
+	}
+	if err == nil {
+		return rate3 / rate4, err
+	}
+
+	return 0, ErrExchangeRateNotFound
 }

@@ -19,11 +19,11 @@ CREATE TABLE IF NOT EXISTS ExchangeRates (
 INSERT OR IGNORE INTO Currencies(code, full_name, sign)
 VALUES ('USD', 'US Dollar', '$'),
 ('EUR', 'Euro', '€'),
-('Lek', 'ALBANIA', 'L'),
+('LEK', 'ALBANIA', 'L'),
 ('RUB', 'Russian Ruble', '₽');
 
 INSERT OR IGNORE INTO ExchangeRates(base_currency_id, target_currency_id, rate)
 VALUES
-    ((SELECT id FROM Currencies WHERE code = 'USD'), (SELECT id FROM Currencies WHERE code = 'RUB'), 92.50),
-    ((SELECT id FROM Currencies WHERE code = 'USD'), (SELECT id FROM Currencies WHERE code = 'Lek'), 83,88),
+    ((SELECT id FROM Currencies WHERE code = 'USD'), (SELECT id FROM Currencies WHERE code = 'RUB'), 82.00),
+    ((SELECT id FROM Currencies WHERE code = 'USD'), (SELECT id FROM Currencies WHERE code = 'LEK'), 83.80),
     ((SELECT id FROM Currencies WHERE code = 'EUR'), (SELECT id FROM Currencies WHERE code = 'USD'), 1.08);

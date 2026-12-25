@@ -6,7 +6,6 @@ import (
 	"exchange/internal/storage"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -14,7 +13,6 @@ var (
 	ErrCurrencyCodeNotFound = "Код валюты отсутствует в адресе"
 	ErrServer               = "Ошибка сервера"
 	ErrInvalidMethod        = "Invalid request method"
-	ErrEmptyParameters      = "Один или несколько обязательных GET параметров отсутствуют в адресе"
 	ErrMissingFormField     = "Отсутствует нужное поле формы" // TODO: убрать, будет в сервисе
 	contentType             = "application/json"
 )
@@ -192,16 +190,16 @@ func (h *Handler) PatchExchangeRates(w http.ResponseWriter, r *http.Request) {
 	excRates, err := h.service.UpdateExChangeRates(ctx, codes, rate)
 
 	if err != nil {
-		if errros.Is(err, service.ErrCurrencyCodesPairNotFound)len(codes) != 6 {
+		if errors.Is(err, service.ErrCurrencyCodesPairNotFound) {
 			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
-		if errors.Is(err, ErrSameCurrencyCode) {
-			responseWithError(w, http.StatusBadRequest, ErrSameCurrencyCode, contentType)
+		if errors.Is(err, service.ErrSameCurrencyCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
-		if errors.Is(err, ErrInvalidRate) {
-			responseWithError(w, http.StatusBadRequest, ErrInvalidRate, contentType)
+		if errors.Is(err, service.ErrInvalidRate) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
 		if errors.Is(err, service.ErrCurrencyPairNotFound) {
@@ -222,24 +220,26 @@ func (h *Handler) GetExchange(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	baseCurrency := q.Get("from")
 	targetCurrency := q.Get("to")
-	amountStr := q.Get("amount")
-	amount, err := strconv.Atoi(amountStr)
-
-	if len(baseCurrency) == 0 || len(targetCurrency) == 0 || len(amountStr) == 0 {
-		responseWithError(w, http.StatusBadRequest, ErrEmptyParameters, contentType)
-		return
-	}
-
-	if err != nil || amount < 1 {
-		responseWithError(w, http.StatusBadRequest, ErrInvalidRate, contentType)
-		return
-	}
-
-	if baseCurrency == targetCurrency {
-		responseWithError(w, http.StatusBadRequest, ErrSameCurrencyCode, contentType)
-		return
-	}
+	amount := q.Get("amount")
 
 	ctx := r.Context()
-	res, err := h.store.Exchange(ctx, baseCurrency, targetCurrency)
+	res, err := h.service.Exchange(ctx, baseCurrency, targetCurrency, amount)
+
+	if err != nil {
+		if errors.Is(err, service.ErrEmptyParameters) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+
+		if errors.Is(err, service.ErrInvalidAmount) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+
+		if errors.Is(err, service.ErrSameCurrencyCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+	}
+	responseWithJSON(w, http.StatusOK, res, contentType)
 }

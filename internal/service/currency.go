@@ -19,7 +19,9 @@ var (
 	ErrExchangeRateNotFound      = errors.New("Обменный курс для пары не найден")
 	ErrSameCurrencyCode          = errors.New("Код основной валюты совпадает с кодом целевой")
 	ErrInvalidRate               = errors.New("Rate не является положительным числом")
+	ErrInvalidAmount             = errors.New("Amount не является положительным числом")
 	ErrCurrencyPairNotFound      = errors.New("Валютная пара отсутствует в базе данных")
+	ErrEmptyParameters           = errors.New("Один или несколько обязательных GET параметров отсутствуют в адресе")
 )
 
 func NewCurrencyService(store *storage.CurrencyStore) *CurrencyService {
@@ -122,4 +124,36 @@ func (s *CurrencyService) UpdateExChangeRates(ctx context.Context, codes, rateDa
 
 	excRates, err := s.store.UpdateExChangeRates(ctx, baseCode, targetCode, rate)
 	return excRates, err
+}
+
+func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, amountStr string) (*models.Exchange, error) {
+	if len(baseCode) == 0 || len(targetCode) == 0 || len(amountStr) == 0 {
+		return nil, ErrEmptyParameters
+	}
+	amount, err := strconv.ParseFloat(amountStr, 64)
+
+	if err != nil || amount < 1 {
+		return nil, ErrInvalidAmount
+	}
+
+	if baseCode == targetCode {
+		return nil, ErrSameCurrencyCode
+	}
+
+	rate, err := s.store.Exchange(ctx, baseCode, targetCode)
+	if err != nil {
+		return nil, err
+	}
+
+	convertedAmount := amount * rate
+
+	res := {
+	// BaseCurrency
+	// TargetCurrency
+	// Rate
+	// Amount
+		ConvertedAmount: convertedAmount,
+	}
+
+	return res, err
 }
