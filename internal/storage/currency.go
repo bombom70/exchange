@@ -366,8 +366,6 @@ func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode strin
 	}
 
 	// В таблице ExchangeRates существует валютная пара BA - берем её курс, и считаем обратный, чтобы получить AB
-	// EUR => USD = 1.07
-	// USD => EUR = 1/1.07
 	row1 := h.db.QueryRowContext(ctx,
 		`
 		SELECT ex.rate AS rate

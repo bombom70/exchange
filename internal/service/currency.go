@@ -146,14 +146,24 @@ func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, am
 	}
 
 	convertedAmount := amount * rate
+	baseCurrency, err := s.store.GetCurrency(ctx, baseCode)
+	if err != nil {
+		return nil, err
+	}
 
-	res := {
-	// BaseCurrency
-	// TargetCurrency
-	// Rate
-	// Amount
+	targetCurrency, err := s.store.GetCurrency(ctx, targetCode)
+	if err != nil {
+		return nil, err
+
+	}
+
+	res := models.Exchange{
+		BaseCurrency:    baseCurrency,
+		TargetCurrency:  targetCurrency,
+		Rate:            rate,
+		Amount:          amount,
 		ConvertedAmount: convertedAmount,
 	}
 
-	return res, err
+	return &res, err
 }

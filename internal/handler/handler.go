@@ -73,7 +73,11 @@ func (h *Handler) PostCurrencies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, ErrInvalidMethod, http.StatusMethodNotAllowed)
 		return
 	}
-	r.ParseForm()
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+
 	name := r.FormValue("name")
 	code := r.FormValue("code")
 	sign := r.FormValue("sign")
@@ -143,7 +147,11 @@ func (h *Handler) PostExchangeRates(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, ErrInvalidMethod, http.StatusMethodNotAllowed)
 		return
 	}
-	r.ParseForm()
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+
 	baseCurrencyCode := r.FormValue("baseCurrencyCode")
 	targetCurrencyCode := r.FormValue("targetCurrencyCode")
 	rate := r.FormValue("rate")
@@ -183,7 +191,11 @@ func (h *Handler) PatchExchangeRates(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, ErrInvalidMethod, http.StatusMethodNotAllowed)
 		return
 	}
-	r.ParseForm()
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid form data", http.StatusBadRequest)
+		return
+	}
+
 	rate := r.FormValue("rate")
 	codes := strings.TrimPrefix(r.URL.Path, "/exchangeRate/")
 	ctx := r.Context()

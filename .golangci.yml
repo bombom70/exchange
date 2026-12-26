@@ -1,0 +1,16 @@
+version: "2"
+linters:
+  settings:
+    staticcheck:
+      checks:
+        - "all"
+        - "-ST1000"
+        - "-ST1003"
+        - "-ST1005"
+    errcheck:
+      exclude-functions:
+        - (*database/sql.Rows).Close
+        - (*encoding/json.Encoder).Encode
+        - (*net/http.Request).ParseForm
+        - (*database/sql.DB).Close
+        - net/http.ListenAndServe
