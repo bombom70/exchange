@@ -62,7 +62,17 @@ func (h *Handler) GetCurrency(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if errors.Is(err, service.ErrValidationLowerCase) {
-			responseWithError(w, http.StatusNotFound, err.Error(), contentType)
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+
+		if errors.Is(err, service.ErrValidationSpecialChars) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+
+		if errors.Is(err, service.ErrValidationMoreLongerCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
 

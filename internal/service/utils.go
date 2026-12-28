@@ -22,7 +22,7 @@ func getCodes(codes string) (string, string) {
 	return base, target
 }
 
-func HasLower(s string) bool {
+func hasLower(s string) bool {
 	return strings.IndexFunc(s, unicode.IsLower) != -1
 }
 
@@ -33,6 +33,15 @@ func hasNumber(s string) bool {
 func hasSpecialChars(s string) bool {
 	for _, r := range s {
 		if unicode.IsPunct(r) || unicode.IsSymbol(r) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasUpper(s string) bool {
+	for _, r := range s {
+		if unicode.IsUpper(r) {
 			return true
 		}
 	}
@@ -52,7 +61,7 @@ func currencyValid(code string) error {
 		return ErrValidationHasNumber
 	}
 
-	if HasLower(code) {
+	if hasLower(code) {
 		return ErrValidationLowerCase
 	}
 

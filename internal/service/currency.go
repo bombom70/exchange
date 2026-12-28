@@ -54,14 +54,15 @@ func (s *CurrencyService) GetCurrency(ctx context.Context, code string) (*models
 }
 
 func (s *CurrencyService) CreateCurrency(ctx context.Context, name, code, sign string) (*models.Currency, error) {
+	if name == "" || code == "" || sign == "" {
+		return nil, ErrMissingCurrencyField
+	}
+
 	err := currencyValid(code)
 	if err != nil {
 		return nil, err
 	}
 
-	if name == "" || code == "" || sign == "" {
-		return nil, ErrMissingCurrencyField
-	}
 	currency, err := s.store.CreateCurrency(ctx, name, code, sign)
 	if err != nil {
 		if currency == nil {
