@@ -94,6 +94,16 @@ func (s *CurrencyService) GetExchangeRate(ctx context.Context, codes string) (*m
 }
 
 func (s *CurrencyService) CreateExChangeRates(ctx context.Context, baseCode, targetCode string, rateData string) (*models.ExchangeRate, error) {
+	err := currencyValid(baseCode)
+	if err != nil {
+		return nil, err
+	}
+
+	err = currencyValid(targetCode)
+	if err != nil {
+		return nil, err
+	}
+
 	rate, err := strconv.ParseFloat(rateData, 64)
 
 	if baseCode == "" || targetCode == "" || rateData == "" {

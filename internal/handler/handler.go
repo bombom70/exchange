@@ -62,7 +62,7 @@ func (h *Handler) GetCurrency(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if errors.Is(err, service.ErrValidationLowerCase) {
-			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			responseWithError(w, http.StatusNotFound, err.Error(), contentType)
 			return
 		}
 
@@ -118,12 +118,20 @@ func (h *Handler) PostCurrencies(w http.ResponseWriter, r *http.Request) {
 			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
+		if errors.Is(err, service.ErrValidationLessLongerCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
 		if errors.Is(err, service.ErrMissingCurrencyField) {
 			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
 		if errors.Is(err, service.ErrCurrencyAlreadyExists) {
 			responseWithError(w, http.StatusConflict, err.Error(), contentType)
+			return
+		}
+		if errors.Is(err, service.ErrValidationLowerCase) {
+			responseWithError(w, http.StatusNotFound, err.Error(), contentType)
 			return
 		}
 		responseWithError(w, http.StatusInternalServerError, err.Error(), contentType)
@@ -192,6 +200,10 @@ func (h *Handler) PostExchangeRates(w http.ResponseWriter, r *http.Request) {
 	excRates, err := h.service.CreateExChangeRates(ctx, baseCurrencyCode, targetCurrencyCode, rate)
 
 	if err != nil {
+		if errors.Is(err, service.ErrValidationMoreLongerCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
 		if errors.Is(err, service.ErrMissingCurrencyField) {
 			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return

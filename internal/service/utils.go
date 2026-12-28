@@ -39,15 +39,6 @@ func hasSpecialChars(s string) bool {
 	return false
 }
 
-func hasUpper(s string) bool {
-	for _, r := range s {
-		if unicode.IsUpper(r) {
-			return true
-		}
-	}
-	return false
-}
-
 func currencyValid(code string) error {
 	if len(code) > 3 {
 		return ErrValidationMoreLongerCode
