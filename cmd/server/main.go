@@ -46,8 +46,8 @@ func main() {
 	mux.HandleFunc("POST /currencies", handlers.PostCurrencies)
 	mux.HandleFunc("GET /exchangeRates", handlers.GetExchangeRates)
 	mux.HandleFunc("GET /exchangeRate/", handlers.GetExchangeRate)
-	mux.HandleFunc("POST /exchangeRates/", handlers.PostExchangeRates)
-	mux.HandleFunc("PATCH /exchangeRate/", handlers.PatchExchangeRates)
+	mux.HandleFunc("POST /exchangeRates", handlers.PostExchangeRates)
+	mux.HandleFunc("PATCH /exchangeRate", handlers.PatchExchangeRates)
 	mux.HandleFunc("GET /exchange", handlers.GetExchange)
 
 	handlerWithCORS := corsMiddleware(mux)
