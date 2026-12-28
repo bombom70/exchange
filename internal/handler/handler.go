@@ -13,7 +13,7 @@ var (
 	ErrCurrencyCodeNotFound = "Код валюты отсутствует в адресе"
 	ErrServer               = "Ошибка сервера"
 	ErrInvalidMethod        = "Invalid request method"
-	ErrMissingFormField     = "Отсутствует нужное поле формы" // TODO: убрать, будет в сервисе
+	ErrInvalidDataForm      = "Invalid form data"
 	contentType             = "application/json"
 )
 
@@ -56,10 +56,29 @@ func (h *Handler) GetCurrency(w http.ResponseWriter, r *http.Request) {
 	currency, err := h.service.GetCurrency(ctx, code)
 
 	if err != nil {
-		if currency == nil {
+		if errors.Is(err, service.ErrValidationHasNumber) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+
+		if errors.Is(err, service.ErrValidationLowerCase) {
 			responseWithError(w, http.StatusNotFound, err.Error(), contentType)
 			return
 		}
+
+		if errors.Is(err, storage.ErrCurrencyNotFound) {
+			responseWithError(w, http.StatusNotFound, err.Error(), contentType)
+			return
+		}
+
+		if errors.Is(err, service.ErrValidationLessLongerCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
+		// if currency == nil { // TODO: переписать
+		// 	responseWithError(w, http.StatusNotFound, err.Error(), contentType)
+		// 	return
+		// }
 
 		responseWithError(w, http.StatusInternalServerError, err.Error(), contentType)
 		return
@@ -74,7 +93,7 @@ func (h *Handler) PostCurrencies(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "invalid form data", http.StatusBadRequest)
+		http.Error(w, ErrInvalidDataForm, http.StatusBadRequest)
 		return
 	}
 
@@ -85,6 +104,10 @@ func (h *Handler) PostCurrencies(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	currency, err := h.service.CreateCurrency(ctx, name, code, sign)
 	if err != nil {
+		if errors.Is(err, service.ErrValidationMoreLongerCode) {
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
+			return
+		}
 		if errors.Is(err, service.ErrMissingCurrencyField) {
 			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
@@ -148,7 +171,7 @@ func (h *Handler) PostExchangeRates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "invalid form data", http.StatusBadRequest)
+		http.Error(w, ErrInvalidDataForm, http.StatusBadRequest)
 		return
 	}
 
@@ -160,7 +183,7 @@ func (h *Handler) PostExchangeRates(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		if errors.Is(err, service.ErrMissingCurrencyField) {
-			responseWithError(w, http.StatusBadRequest, ErrMissingFormField, contentType)
+			responseWithError(w, http.StatusBadRequest, err.Error(), contentType)
 			return
 		}
 		if errors.Is(err, service.ErrSameCurrencyCode) {
@@ -192,7 +215,7 @@ func (h *Handler) PatchExchangeRates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "invalid form data", http.StatusBadRequest)
+		http.Error(w, ErrInvalidDataForm, http.StatusBadRequest)
 		return
 	}
 

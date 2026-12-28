@@ -39,6 +39,11 @@ func (s *CurrencyService) GetCurrencies(ctx context.Context) ([]models.Currency,
 }
 
 func (s *CurrencyService) GetCurrency(ctx context.Context, code string) (*models.Currency, error) {
+	err := currencyValid(code)
+	if err != nil {
+		return nil, err
+	}
+
 	currency, err := s.store.GetCurrency(ctx, code)
 
 	if err != nil {
@@ -49,6 +54,11 @@ func (s *CurrencyService) GetCurrency(ctx context.Context, code string) (*models
 }
 
 func (s *CurrencyService) CreateCurrency(ctx context.Context, name, code, sign string) (*models.Currency, error) {
+	err := currencyValid(code)
+	if err != nil {
+		return nil, err
+	}
+
 	if name == "" || code == "" || sign == "" {
 		return nil, ErrMissingCurrencyField
 	}

@@ -186,7 +186,13 @@ func (h *CurrencyStore) GetExchangeRate(ctx context.Context, baseCode, targetCod
 }
 
 func (h *CurrencyStore) CreateExChangeRates(ctx context.Context, baseCode, targetCode string, rate float64) (*models.ExchangeRate, error) {
-	rowPairIsExists := h.db.QueryRowContext(ctx,
+	tx, err := h.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, ErrDB
+	}
+	defer tx.Rollback()
+
+	rowPairIsExists := tx.QueryRowContext(ctx,
 		`
 		SELECT COUNT(*)
 		FROM ExchangeRates AS ex
@@ -205,7 +211,7 @@ func (h *CurrencyStore) CreateExChangeRates(ctx context.Context, baseCode, targe
 		return nil, ErrPairIsExists
 	}
 
-	rowCurrencyIsExists := h.db.QueryRowContext(ctx,
+	rowCurrencyIsExists := tx.QueryRowContext(ctx,
 		`
 			SELECT COUNT(*)
 			FROM Currencies
@@ -220,7 +226,7 @@ func (h *CurrencyStore) CreateExChangeRates(ctx context.Context, baseCode, targe
 		return nil, ErrCurrencyDoesNotExists
 	}
 
-	res, err := h.db.ExecContext(ctx, `INSERT INTO
+	res, err := tx.ExecContext(ctx, `INSERT INTO
 		ExchangeRates(base_currency_id, target_currency_id, rate)
 		VALUES((SELECT id FROM Currencies WHERE code = ?), (SELECT id FROM Currencies WHERE code = ?), ?) `,
 		baseCode, targetCode, rate,
@@ -236,7 +242,7 @@ func (h *CurrencyStore) CreateExChangeRates(ctx context.Context, baseCode, targe
 	}
 
 	var baseCurrency models.Currency
-	bCurrencyRow := h.db.QueryRowContext(ctx, `
+	bCurrencyRow := tx.QueryRowContext(ctx, `
 		SELECT id, code, full_name, sign FROM Currencies
 		WHERE code = ?
 		`, baseCode)
@@ -251,7 +257,7 @@ func (h *CurrencyStore) CreateExChangeRates(ctx context.Context, baseCode, targe
 	}
 
 	var targetCurrency models.Currency
-	tCurrencyRow := h.db.QueryRowContext(ctx, `
+	tCurrencyRow := tx.QueryRowContext(ctx, `
 		SELECT id, code, full_name, sign FROM Currencies
 		WHERE code = ?
 		`, targetCode)
@@ -262,6 +268,10 @@ func (h *CurrencyStore) CreateExChangeRates(ctx context.Context, baseCode, targe
 		&targetCurrency.Name,
 		&targetCurrency.Sign,
 	); err != nil {
+		return nil, ErrDB
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, ErrDB
 	}
 
