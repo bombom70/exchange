@@ -10,13 +10,11 @@ import (
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Явно перечислите origin'ы фронтенда. Не используйте "*", если нужен Authorization/cookies.
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		w.Header().Set("Access-Control-Max-Age", "86400")
 
-		// Preflight-запрос
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -38,7 +36,7 @@ func main() {
 
 	c := storage.NewCurrencyStore(db)
 	s := service.NewCurrencyService(c)
-	handlers := handler.NewHandler(c, s)
+	handlers := handler.NewHandler(s)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /currencies", handlers.GetCurrencies)
