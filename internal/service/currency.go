@@ -5,6 +5,7 @@ import (
 	"errors"
 	"exchange/internal/models"
 	"exchange/internal/storage"
+	"math"
 	"strconv"
 )
 
@@ -215,7 +216,7 @@ func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, am
 		return nil, err
 	}
 
-	convertedAmount := amount * rate
+	convertedAmount := math.Round(amount*rate*100) / 100
 	baseCurrency, err := s.store.GetCurrency(ctx, baseCode)
 	if err != nil {
 		return nil, err
