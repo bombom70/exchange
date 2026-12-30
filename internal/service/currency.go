@@ -155,14 +155,24 @@ func (s *CurrencyService) UpdateExChangeRates(ctx context.Context, codes, rateDa
 	}
 
 	rate, err := strconv.ParseFloat(rateData, 64)
+	if err != nil || rate <= 0 {
+		return nil, ErrInvalidRate
+	}
+
 	baseCode, targetCode := getCodes(codes)
+
+	err = currencyValid(baseCode)
+	if err != nil {
+		return nil, err
+	}
+
+	err = currencyValid(targetCode)
+	if err != nil {
+		return nil, err
+	}
 
 	if baseCode == targetCode {
 		return nil, ErrSameCurrencyCode
-	}
-
-	if err != nil || rate <= 0 {
-		return nil, ErrInvalidRate
 	}
 
 	excRates, err := s.store.UpdateExChangeRates(ctx, baseCode, targetCode, rate)
@@ -177,6 +187,16 @@ func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, am
 
 	if err != nil || amount < 1 {
 		return nil, ErrInvalidAmount
+	}
+
+	err = currencyValid(baseCode)
+	if err != nil {
+		return nil, err
+	}
+
+	err = currencyValid(targetCode)
+	if err != nil {
+		return nil, err
 	}
 
 	if baseCode == targetCode {
