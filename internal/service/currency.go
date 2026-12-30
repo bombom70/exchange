@@ -176,6 +176,13 @@ func (s *CurrencyService) UpdateExChangeRates(ctx context.Context, codes, rateDa
 	}
 
 	excRates, err := s.store.UpdateExChangeRates(ctx, baseCode, targetCode, rate)
+	if err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			return nil, ErrCurrencyPairNotFound
+		}
+		return nil, err
+
+	}
 	return excRates, err
 }
 

@@ -8,12 +8,11 @@ import (
 )
 
 var (
-	ErrDB                        = errors.New("Ошибка БД")
-	ErrPairIsExists              = errors.New("Валютная пара с таким кодом уже существует")
-	ErrCurrencyDoesNotExists     = errors.New("Одна (или обе) валюта из валютной пары не существует в БД")
-	ErrExchangeRateNotFound      = errors.New("Обменный курс для пары не найден")
-	ErrCurrencyPairDoesNotExists = errors.New("Валютная пара отсутствует в базе данных")
-	ErrNotFound                  = errors.New("Значение не найдено")
+	ErrDB                    = errors.New("Ошибка БД")
+	ErrPairIsExists          = errors.New("Валютная пара с таким кодом уже существует")
+	ErrCurrencyDoesNotExists = errors.New("Одна (или обе) валюта из валютной пары не существует в БД")
+	ErrExchangeRateNotFound  = errors.New("Обменный курс для пары не найден")
+	ErrNotFound              = errors.New("Значение не найдено")
 )
 
 type CurrencyStore struct {
@@ -297,7 +296,7 @@ func (h *CurrencyStore) UpdateExChangeRates(ctx context.Context, baseCode, targe
 
 	if err := rowPairIsExists.Scan(&id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrCurrencyPairDoesNotExists
+			return nil, ErrNotFound
 		}
 		return nil, ErrDB
 	}
