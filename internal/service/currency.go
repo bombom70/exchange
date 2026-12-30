@@ -192,7 +192,7 @@ func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, am
 	}
 	amount, err := strconv.ParseFloat(amountStr, 64)
 
-	if err != nil || amount < 1 {
+	if err != nil {
 		return nil, ErrInvalidAmount
 	}
 

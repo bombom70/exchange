@@ -428,7 +428,7 @@ func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode strin
 		}
 	}
 	if err == nil {
-		return rate3 / rate4, err
+		return rate4 / rate3, err
 	}
 
 	return 0, ErrExchangeRateNotFound
