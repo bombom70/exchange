@@ -9,7 +9,6 @@ import (
 
 var (
 	ErrDB                        = errors.New("Ошибка БД")
-	ErrCurrencyNotFound          = errors.New("Валюта не найдена")
 	ErrPairIsExists              = errors.New("Валютная пара с таким кодом уже существует")
 	ErrCurrencyDoesNotExists     = errors.New("Одна (или обе) валюта из валютной пары не существует в БД")
 	ErrExchangeRateNotFound      = errors.New("Обменный курс для пары не найден")
@@ -50,7 +49,7 @@ func (h *CurrencyStore) GetCurrency(ctx context.Context, code string) (*models.C
 	var c models.Currency
 	if err := row.Scan(&c.Id, &c.Name, &c.Code, &c.Sign); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrCurrencyNotFound
+			return nil, ErrNotFound
 		}
 		return nil, ErrDB
 	}

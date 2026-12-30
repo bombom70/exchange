@@ -48,9 +48,9 @@ func (s *CurrencyService) GetCurrency(ctx context.Context, code string) (*models
 
 	if err != nil {
 		if errors.Is(err, storage.ErrNotFound) {
-			return nil, storage.ErrCurrencyNotFound
+			return nil, ErrMissingCurrencyNotFound
 		}
-		// return nil, err
+		return nil, err
 	}
 
 	return currency, nil

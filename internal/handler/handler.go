@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"exchange/internal/service"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -87,7 +88,6 @@ func handleServiceError(err error) (int, string) {
 		}
 
 		if errors.Is(err, service.ErrMissingCurrencyNotFound) {
-
 			return http.StatusNotFound, err.Error()
 		}
 
@@ -130,7 +130,8 @@ func (h *Handler) GetCurrency(w http.ResponseWriter, r *http.Request) {
 	currency, err := h.service.GetCurrency(ctx, code)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	fmt.Println(statusCode, errMsg)
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
@@ -156,7 +157,7 @@ func (h *Handler) PostCurrencies(w http.ResponseWriter, r *http.Request) {
 	currency, err := h.service.CreateCurrency(ctx, name, code, sign)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
@@ -173,7 +174,7 @@ func (h *Handler) GetExchangeRates(w http.ResponseWriter, r *http.Request) {
 	currencies, err := h.service.GetExchangeRates(ctx)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
@@ -195,7 +196,7 @@ func (h *Handler) GetExchangeRate(w http.ResponseWriter, r *http.Request) {
 	rate, err := h.service.GetExchangeRate(ctx, codes)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
@@ -220,7 +221,7 @@ func (h *Handler) PostExchangeRates(w http.ResponseWriter, r *http.Request) {
 	excRates, err := h.service.CreateExChangeRates(ctx, baseCurrencyCode, targetCurrencyCode, rate)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
@@ -248,7 +249,7 @@ func (h *Handler) PatchExchangeRates(w http.ResponseWriter, r *http.Request) {
 	excRates, err := h.service.UpdateExChangeRates(ctx, codes, rate)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
@@ -270,7 +271,7 @@ func (h *Handler) GetExchange(w http.ResponseWriter, r *http.Request) {
 	res, err := h.service.Exchange(ctx, baseCurrency, targetCurrency, amount)
 	statusCode, errMsg := handleServiceError(err)
 
-	if err != nil {
+	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
 	}
