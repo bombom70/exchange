@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS ExchangeRates (
     id INTEGER PRIMARY KEY,
     base_currency_id INTEGER NOT NULL,
     target_currency_id INTEGER NOT NULL,
-    rate DECIMAL(20, 18) NOT NULL,
+    rate Decimal(6) NOT NULL,
     FOREIGN KEY (base_currency_id) REFERENCES Currencies(id),
     FOREIGN KEY (target_currency_id) REFERENCES Currencies(id),
     UNIQUE (base_currency_id, target_currency_id)

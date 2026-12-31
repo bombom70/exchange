@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"exchange/internal/models"
+	"math"
 )
 
 var (
@@ -391,7 +392,8 @@ func (h *CurrencyStore) Exchange(ctx context.Context, baseCode, targetCode strin
 	}
 
 	if err == nil {
-		return 1 / rate2, err
+		reverseRate := math.Round((1/rate2)*1e18) / 1e18
+		return reverseRate, nil
 	}
 	// В таблице ExchangeRates существуют валютные пары USD-A и USD-B - вычисляем из этих курсов курс AB
 
