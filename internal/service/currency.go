@@ -193,7 +193,7 @@ func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, am
 	}
 	amount, err := strconv.ParseFloat(amountStr, 64)
 
-	if err != nil {
+	if err != nil || amount < 0 {
 		return nil, ErrInvalidAmount
 	}
 
@@ -213,20 +213,30 @@ func (s *CurrencyService) Exchange(ctx context.Context, baseCode, targetCode, am
 
 	rate, err := s.store.Exchange(ctx, baseCode, targetCode)
 	if err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			return nil, ErrCurrencyPairNotFound
+		}
 		return nil, err
 	}
 
-	convertedAmount := math.Round(amount*rate*100) / 100
 	baseCurrency, err := s.store.GetCurrency(ctx, baseCode)
 	if err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			return nil, ErrCurrencyPairNotFound
+		}
 		return nil, err
 	}
 
 	targetCurrency, err := s.store.GetCurrency(ctx, targetCode)
 	if err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			return nil, ErrCurrencyPairNotFound
+		}
 		return nil, err
 
 	}
+
+	convertedAmount := math.Round(amount*rate*100) / 100
 
 	res := models.Exchange{
 		BaseCurrency:    baseCurrency,

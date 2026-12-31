@@ -3,7 +3,6 @@ package handler
 import (
 	"errors"
 	"exchange/internal/service"
-	"fmt"
 	"net/http"
 	"strings"
 )
@@ -130,7 +129,6 @@ func (h *Handler) GetCurrency(w http.ResponseWriter, r *http.Request) {
 	currency, err := h.service.GetCurrency(ctx, code)
 	statusCode, errMsg := handleServiceError(err)
 
-	fmt.Println(statusCode, errMsg)
 	if errMsg != "" {
 		responseWithError(w, statusCode, errMsg, contentType)
 		return
